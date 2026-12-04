@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Download, Info, Search, Sparkles } from "lucide-react";
 import type { BrandContext, CveRecord, FullStateResponse, InspectorItem } from "../types";
+import { downloadAuditJson, downloadCvesCsv } from "../lib/dataClient";
 
 interface TriageViewProps {
   state: FullStateResponse;
@@ -103,20 +104,20 @@ export function TriageView({ state, brandContext, onInspect }: TriageViewProps) 
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <a
-            href="/api/export/csv"
+          <button
+            onClick={() => downloadCvesCsv(filteredCves)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 border border-white/[0.08]"
           >
             <Download className="w-3.5 h-3.5" />
             Exportar CSV
-          </a>
-          <a
-            href="/api/export/json"
+          </button>
+          <button
+            onClick={() => downloadAuditJson(state.data)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 border border-white/[0.08]"
           >
             <Download className="w-3.5 h-3.5" />
             Exportar JSON
-          </a>
+          </button>
         </div>
       </div>
 

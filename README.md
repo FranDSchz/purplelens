@@ -1,10 +1,14 @@
 # PurpleLens
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-8b5cf6?style=flat&logo=githubpages&logoColor=white)](https://frandschz.github.io/purplelens/)
+[![CI](https://github.com/FranDSchz/purplelens/actions/workflows/ci.yml/badge.svg)](https://github.com/FranDSchz/purplelens/actions/workflows/ci.yml)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
 ![React 19 + TypeScript](https://img.shields.io/badge/React_19-TypeScript-61dafb?logo=react&logoColor=09090b)
 ![Suricata 7](https://img.shields.io/badge/Suricata_IDS-7.0.7-ef4444)
 ![License: MIT](https://img.shields.io/badge/License-MIT-8b5cf6)
+
+> **Live Portfolio Demo (0s cold start):** https://frandschz.github.io/purplelens/
 
 **PurpleLens** is a full-stack **Purple Team Vulnerability Management, Risk-Based Triage (KEV/EPSS), and Out-of-Band Suricata IDS Workbench**.
 

@@ -15,14 +15,20 @@ import type {
   FullStateResponse,
   InspectorItem,
 } from "../types";
+import type { StaticActionReplay } from "../lib/dataClient";
 import { TopologyCanvas } from "./TopologyCanvas";
 
 interface WorkbenchViewProps {
   state: FullStateResponse;
   alerts: AlertsPayload;
   brandContext: BrandContext;
+  staticDemoMode: boolean;
+  staticReplays: Record<string, StaticActionReplay>;
   alertsMode: "auto" | "live" | "snapshot";
   onChangeAlertsMode: (m: "auto" | "live" | "snapshot") => void;
+  onStaticClearAlerts: () => void;
+  onStaticRestoreAlerts: () => void;
+  onStaticInjectActionAlerts: (sids: string[]) => void;
   onRefreshState: () => void;
   onRefreshAlerts: () => void;
   onInspect: (item: InspectorItem) => void;
@@ -32,8 +38,13 @@ export function WorkbenchView({
   state,
   alerts,
   brandContext,
+  staticDemoMode,
+  staticReplays,
   alertsMode,
   onChangeAlertsMode,
+  onStaticClearAlerts,
+  onStaticRestoreAlerts,
+  onStaticInjectActionAlerts,
   onRefreshState,
   onRefreshAlerts,
   onInspect,
@@ -66,6 +77,37 @@ export function WorkbenchView({
 
     setRunningActionId(actionId);
     setTerminalLines((prev) => [...prev, "", `>>> Iniciando escenario [${actionId}]...`]);
+
+    // Interactive client-side replay when hosted statically (GitHub Pages)
+    if (staticDemoMode) {
+      const replay = staticReplays[actionId];
+      if (!replay) {
+        setRunningActionId(null);
+        return;
+      }
+      setLastCommand(replay.command);
+      setTerminalLines((prev) => [...prev, `$ ${replay.command}   [DEMO REPLAY · TELEMETRÍA VERIFICADA]`]);
+
+      let idx = 0;
+      const timer = window.setInterval(() => {
+        if (idx >= replay.lines.length) {
+          window.clearInterval(timer);
+          setTerminalLines((prev) => [
+            ...prev,
+            `[FIN] ${actionId} completado con exit_code=0 (demo replay)`,
+          ]);
+          if (replay.expected_sids.length > 0) {
+            onStaticInjectActionAlerts(replay.expected_sids);
+          }
+          setRunningActionId(null);
+          return;
+        }
+        const lineText = replay.lines[idx];
+        idx += 1;
+        setTerminalLines((prev) => [...prev.slice(-260), lineText]);
+      }, 220);
+      return;
+    }
 
     const es = new EventSource(`/api/actions/${encodeURIComponent(actionId)}/stream`);
     esRef.current = es;
@@ -119,12 +161,20 @@ export function WorkbenchView({
   };
 
   const handleClearAlerts = async () => {
+    if (staticDemoMode) {
+      onStaticClearAlerts();
+      return;
+    }
     await fetch("/api/alerts/clear", { method: "POST" });
     onChangeAlertsMode("live");
     onRefreshAlerts();
   };
 
   const handleRestoreAlerts = async () => {
+    if (staticDemoMode) {
+      onStaticRestoreAlerts();
+      return;
+    }
     await fetch("/api/alerts/restore", { method: "POST" });
     onChangeAlertsMode("auto");
     onRefreshAlerts();

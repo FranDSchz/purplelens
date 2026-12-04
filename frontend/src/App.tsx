@@ -6,7 +6,9 @@ import type {
   BrandContext,
   FullStateResponse,
   InspectorItem,
+  SuricataAlert,
 } from "./types";
+import { loadStaticBundle, type StaticActionReplay } from "./lib/dataClient";
 import { Sidebar } from "./components/Sidebar";
 import { OverviewView } from "./components/OverviewView";
 import { WorkbenchView } from "./components/WorkbenchView";
@@ -39,45 +41,100 @@ const VIEW_TITLES: Record<AppView, string> = {
   executive: "Executive Risk Brief",
 };
 
+const FORCE_STATIC_DEMO = import.meta.env.VITE_STATIC_DEMO === "true";
+
+function summarizeStaticAlerts(list: SuricataAlert[]): AlertsPayload {
+  const counts: Record<string, number> = {};
+  for (const a of list) {
+    counts[a.sid] = (counts[a.sid] || 0) + 1;
+  }
+  let topo: AlertsPayload["topology_status"] = "idle";
+  if ((counts["1000001"] || 0) > 0) topo = "critical_backdoor";
+  else if ((counts["1000003"] || 0) > 0) topo = "evasion_caught";
+  else if ((counts["1000002"] || 0) > 0 || (counts["1000004"] || 0) > 0) topo = "recon_detected";
+  else if (list.length > 0) topo = "alert";
+
+  return {
+    mode: "offline_snapshot",
+    live_docker: false,
+    alerts: list,
+    total_alerts: list.length,
+    counts_by_sid: counts,
+    http_events: 0,
+    file_size: 0,
+    topology_status: topo,
+  };
+}
+
 export default function App() {
   const [activeView, setActiveView] = useState<AppView>("overview");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [brandContext, setBrandContext] = useState<BrandContext>("portfolio");
   const [alertsMode, setAlertsMode] = useState<"auto" | "live" | "snapshot">("auto");
+  const [staticDemoMode, setStaticDemoMode] = useState<boolean>(FORCE_STATIC_DEMO);
+  const [staticReplays, setStaticReplays] = useState<Record<string, StaticActionReplay>>({});
+  const [staticMasterAlerts, setStaticMasterAlerts] = useState<SuricataAlert[]>([]);
   const [state, setState] = useState<FullStateResponse | null>(null);
   const [alerts, setAlerts] = useState<AlertsPayload>(EMPTY_ALERTS);
   const [inspectorItem, setInspectorItem] = useState<InspectorItem | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const hydrateStaticBundle = useCallback(async () => {
+    const bundle = await loadStaticBundle();
+    setStaticDemoMode(true);
+    setState(bundle.state);
+    setAlerts(bundle.alerts);
+    setStaticMasterAlerts(bundle.alerts.alerts);
+    setStaticReplays(bundle.action_replays);
+    setError(null);
+  }, []);
+
   const fetchState = useCallback(async () => {
+    if (FORCE_STATIC_DEMO) {
+      try {
+        await hydrateStaticBundle();
+      } catch (err) {
+        setError(String(err));
+      }
+      return;
+    }
+
     try {
       const res = await fetch("/api/state");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json: FullStateResponse = await res.json();
+      setStaticDemoMode(false);
       setState(json);
       setError(null);
-    } catch (err) {
-      setError(String(err));
+    } catch {
+      // Automatic fallback to static demo bundle if backend API isn't running
+      try {
+        await hydrateStaticBundle();
+      } catch (fallbackErr) {
+        setError(String(fallbackErr));
+      }
     }
-  }, []);
+  }, [hydrateStaticBundle]);
 
   const fetchAlerts = useCallback(async () => {
+    if (staticDemoMode) return;
     try {
       const res = await fetch(`/api/alerts?mode=${encodeURIComponent(alertsMode)}`);
       if (!res.ok) return;
       const json: AlertsPayload = await res.json();
       setAlerts(json);
     } catch {
-      // ignore transient network errors
+      // ignore transient errors
     }
-  }, [alertsMode]);
+  }, [alertsMode, staticDemoMode]);
 
   useEffect(() => {
     fetchState();
   }, [fetchState]);
 
-  // Live SSE alerts stream with immediate initial fetch
+  // Live SSE alerts stream when connected to local FastAPI backend
   useEffect(() => {
+    if (staticDemoMode) return;
     fetchAlerts();
     const es = new EventSource(`/api/alerts/stream?mode=${encodeURIComponent(alertsMode)}`);
     es.addEventListener("alerts", (ev) => {
@@ -93,11 +150,11 @@ export default function App() {
       es.close();
       window.clearInterval(fallbackInterval);
     };
-  }, [alertsMode, fetchAlerts]);
+  }, [alertsMode, fetchAlerts, staticDemoMode]);
 
-  // Refresh MITRE alert counters cleanly whenever total_alerts changes
+  // Refresh MITRE alert counters in backend mode
   useEffect(() => {
-    if (!state) return;
+    if (!state || staticDemoMode) return;
     fetch(`/api/mitre?mode=${encodeURIComponent(alertsMode)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((mitre) => {
@@ -106,7 +163,26 @@ export default function App() {
         }
       })
       .catch(() => {});
-  }, [alerts.total_alerts, alertsMode]);
+  }, [alerts.total_alerts, alertsMode, staticDemoMode]);
+
+  const handleStaticClearAlerts = () => {
+    setAlerts(summarizeStaticAlerts([]));
+  };
+
+  const handleStaticRestoreAlerts = () => {
+    setAlerts(summarizeStaticAlerts(staticMasterAlerts));
+  };
+
+  const handleStaticInjectActionAlerts = (sids: string[]) => {
+    const matched = staticMasterAlerts.filter((a) => sids.includes(a.sid));
+    if (!matched.length) return;
+    const stamped = matched.map((a, i) => ({
+      ...a,
+      id: `replay-${Date.now()}-${i}-${a.sid}`,
+      timestamp: new Date().toISOString(),
+    }));
+    setAlerts((prev) => summarizeStaticAlerts([...stamped, ...prev.alerts].slice(0, 120)));
+  };
 
   const handleSelectView = (view: AppView) => {
     setActiveView(view);
@@ -121,7 +197,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-[#09090b] flex items-center justify-center p-6 text-zinc-200">
         <div className="max-w-md rounded-xl bg-[#111114] border border-red-500/30 p-6 text-center space-y-3">
-          <div className="text-sm font-semibold text-red-400">No se pudo conectar con PurpleLens API</div>
+          <div className="text-sm font-semibold text-red-400">No se pudo cargar PurpleLens</div>
           <p className="text-xs text-zinc-400 font-mono">{error}</p>
           <button
             onClick={fetchState}
@@ -172,28 +248,50 @@ export default function App() {
 
             <div className="flex items-center gap-2.5">
               <button
-                onClick={() => setAlertsMode((m) => (m === "snapshot" ? "auto" : "snapshot"))}
+                onClick={() => {
+                  if (staticDemoMode) {
+                    handleStaticRestoreAlerts();
+                  } else {
+                    setAlertsMode((m) => (m === "snapshot" ? "auto" : "snapshot"));
+                  }
+                }}
                 className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-[#111114] border border-white/[0.08] hover:border-white/[0.18] text-zinc-300 transition-colors"
-                title="Alternar entre Suricata Live y Snapshot Offline"
+                title={
+                  staticDemoMode
+                    ? "Modo Demo Público (telemetría verificada de laboratorio)"
+                    : "Alternar entre Suricata Live y Snapshot Offline"
+                }
               >
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    alerts.mode === "live" ? "bg-emerald-400" : "bg-amber-400"
+                    alerts.mode === "live"
+                      ? "bg-emerald-400"
+                      : staticDemoMode
+                        ? "bg-violet-400"
+                        : "bg-amber-400"
                   }`}
                 />
-                <span>{alerts.mode === "live" ? "Suricata Live" : "Offline Snapshot"}</span>
+                <span>
+                  {alerts.mode === "live"
+                    ? "Suricata Live"
+                    : staticDemoMode
+                      ? "Live Demo · Verified Lab Data"
+                      : "Offline Snapshot"}
+                </span>
               </button>
 
-              <button
-                onClick={() => {
-                  fetchState();
-                  fetchAlerts();
-                }}
-                className="p-1.5 rounded-lg bg-[#111114] border border-white/[0.08] hover:border-white/[0.18] text-zinc-400 hover:text-zinc-100 transition-colors"
-                title="Refrescar telemetría"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-              </button>
+              {!staticDemoMode && (
+                <button
+                  onClick={() => {
+                    fetchState();
+                    fetchAlerts();
+                  }}
+                  className="p-1.5 rounded-lg bg-[#111114] border border-white/[0.08] hover:border-white/[0.18] text-zinc-400 hover:text-zinc-100 transition-colors"
+                  title="Refrescar telemetría"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                </button>
+              )}
 
               <button
                 onClick={handlePrintPdf}
@@ -222,8 +320,13 @@ export default function App() {
                 state={state}
                 alerts={alerts}
                 brandContext={brandContext}
+                staticDemoMode={staticDemoMode}
+                staticReplays={staticReplays}
                 alertsMode={alertsMode}
                 onChangeAlertsMode={setAlertsMode}
+                onStaticClearAlerts={handleStaticClearAlerts}
+                onStaticRestoreAlerts={handleStaticRestoreAlerts}
+                onStaticInjectActionAlerts={handleStaticInjectActionAlerts}
                 onRefreshState={fetchState}
                 onRefreshAlerts={fetchAlerts}
                 onInspect={setInspectorItem}

@@ -1,33 +1,14 @@
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { Calculator, Code2, Copy, Check, Terminal } from "lucide-react";
 import type { BrandContext, FullStateResponse } from "../types";
+import { calculateCvss31Local, type CvssMetricsInput } from "../lib/cvss31";
 
 interface CvssNseViewProps {
   state: FullStateResponse;
   brandContext: BrandContext;
 }
 
-interface CvssMetrics {
-  AV: string;
-  AC: string;
-  PR: string;
-  UI: string;
-  S: string;
-  C: string;
-  I: string;
-  A: string;
-}
-
-interface CvssCalcOutput {
-  vector: string;
-  base_score: number;
-  severity: string;
-  impact_score: number;
-  exploitability_score: number;
-  metrics: CvssMetrics;
-}
-
-const METRIC_DEFS: { key: keyof CvssMetrics; label: string; options: [string, string][] }[] = [
+const METRIC_DEFS: { key: keyof CvssMetricsInput; label: string; options: [string, string][] }[] = [
   { key: "AV", label: "Attack Vector (AV)", options: [["N", "Network"], ["A", "Adjacent"], ["L", "Local"], ["P", "Physical"]] },
   { key: "AC", label: "Attack Complexity (AC)", options: [["L", "Low"], ["H", "High"]] },
   { key: "PR", label: "Privileges Required (PR)", options: [["N", "None"], ["L", "Low"], ["H", "High"]] },
@@ -39,28 +20,13 @@ const METRIC_DEFS: { key: keyof CvssMetrics; label: string; options: [string, st
 ];
 
 export function CvssNseView({ state, brandContext }: CvssNseViewProps) {
-  const [metrics, setMetrics] = useState<CvssMetrics>({
+  const [metrics, setMetrics] = useState<CvssMetricsInput>({
     AV: "N", AC: "L", PR: "N", UI: "N", S: "U", C: "H", I: "H", A: "H",
   });
-  const [result, setResult] = useState<CvssCalcOutput | null>(null);
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    fetch("/api/cvss/calculate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(metrics),
-    })
-      .then((r) => r.json())
-      .then((d: CvssCalcOutput) => {
-        if (active) setResult(d);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [metrics]);
+  // Instant 0ms FIRST v3.1 calculation (works identically on GitHub Pages static demo & local FastAPI)
+  const result = useMemo(() => calculateCvss31Local(metrics), [metrics]);
 
   const applyPresetVector = (vector: string) => {
     const cleaned = vector.replace(/^CVSS:3\.1\//i, "");
@@ -68,7 +34,7 @@ export function CvssNseView({ state, brandContext }: CvssNseViewProps) {
     for (const part of cleaned.split("/")) {
       const [k, v] = part.split(":");
       if (k in next && v) {
-        next[k as keyof CvssMetrics] = v;
+        next[k as keyof CvssMetricsInput] = v;
       }
     }
     setMetrics(next);
