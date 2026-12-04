@@ -1,0 +1,4 @@
+# Nmap 7.95 scan initiated Fri Dec  4 17:08:29 2026 as: nmap -Pn -sT -sV -p 25,5432 --script ssl-poodle,ssl-dh-params,ssl-ccs-injection --max-rate 1500 -oA /evidencias/post/post_tls 10.10.10.20
+Host: 10.10.10.20 (fc-objetivo.fc-tp3-purple_lab)	Status: Up
+Host: 10.10.10.20 (fc-objetivo.fc-tp3-purple_lab)	Ports: 25/open/tcp//smtp//Postfix smtpd/, 5432/closed/tcp//postgresql///
+# Nmap done at Fri Dec  4 17:08:29 2026 -- 1 IP address (1 host up) scanned in 0.64 seconds

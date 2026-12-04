@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///usr/bin/../share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- Nmap 7.95 scan initiated Fri Dec  4 16:58:35 2026 as: nmap -Pn -sV -p 1524 -&#45;script ingreslock-root-check -&#45;max-rate 1500 -oA /evidencias/pre/p8_custom_nse 10.10.10.20 -->
+<nmaprun scanner="nmap" args="nmap -Pn -sV -p 1524 -&#45;script ingreslock-root-check -&#45;max-rate 1500 -oA /evidencias/pre/p8_custom_nse 10.10.10.20" start="1796403515" startstr="Fri Dec  4 16:58:35 2026" version="7.95" xmloutputversion="1.05">
+<scaninfo type="syn" protocol="tcp" numservices="1" services="1524"/>
+<verbose level="0"/>
+<debugging level="0"/>
+<hosthint><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="10.10.10.20" addrtype="ipv4"/>
+<address addr="72:BC:20:70:EB:A4" addrtype="mac"/>
+<hostnames>
+</hostnames>
+</hosthint>
+<host starttime="1796403515" endtime="1796403515"><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="10.10.10.20" addrtype="ipv4"/>
+<address addr="72:BC:20:70:EB:A4" addrtype="mac"/>
+<hostnames>
+<hostname name="fc-objetivo.fc-tp3-purple_lab" type="PTR"/>
+</hostnames>
+<ports><port protocol="tcp" portid="1524"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="bindshell" product="Metasploitable root shell" method="probed" conf="10"/><script id="ingreslock-root-check" output="&#xa;  VULNERABLE:&#xa;  Bindshell de root sin autenticacion en puerto 1524 (ingreslock)&#xa;    State: VULNERABLE&#xa;    IDs:  CWE:CWE-306&#xa;    Risk factor: High  CVSSv3: 9.8 (Critica - AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H)&#xa;      El puerto 1524/tcp entrega una shell interactiva como uid=0(root) sin solicitar&#xa;      usuario ni contrasena. Al abrir /bin/bash directo desde inetd sin pasar por PAM,&#xa;      la sesion tampoco queda registrada en last/wtmp ni en auth.log.&#xa;    Exploit results:&#xa;      Verificacion solo lectura (id): uid=0(root) gid=0(root) groups=0(root)&#xa;    Extra information:&#xa;      Remediacion inmediata (Punto 15): deshabilitar la entrada &apos;ingreslock&apos; en&#xa;  /etc/inetd.conf, reiniciar openbsd-inetd, bloquear 1524/tcp en firewall y&#xa;  re-verificar con: nmap -Pn -p 1524 -&#45;script ingreslock-root-check &lt;IP&gt;&#xa;    References:&#xa;      https://cwe.mitre.org/data/definitions/306.html&#xa;"><table key="CWE-306">
+<elem key="title">Bindshell de root sin autenticacion en puerto 1524 (ingreslock)</elem>
+<elem key="state">VULNERABLE</elem>
+<table key="ids">
+<elem>CWE:CWE-306</elem>
+</table>
+<table key="scores">
+<elem key="CVSSv3">9.8 (Critica - AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H)</elem>
+</table>
+<table key="description">
+<elem>El puerto 1524/tcp entrega una shell interactiva como uid=0(root) sin solicitar&#xa;usuario ni contrasena. Al abrir /bin/bash directo desde inetd sin pasar por PAM,&#xa;la sesion tampoco queda registrada en last/wtmp ni en auth.log.</elem>
+</table>
+<table key="exploit_results">
+<elem>Verificacion solo lectura (id): uid=0(root) gid=0(root) groups=0(root)</elem>
+</table>
+<table key="extra_info">
+<elem>Remediacion inmediata (Punto 15): deshabilitar la entrada &apos;ingreslock&apos; en&#xa;/etc/inetd.conf, reiniciar openbsd-inetd, bloquear 1524/tcp en firewall y&#xa;re-verificar con: nmap -Pn -p 1524 -&#45;script ingreslock-root-check &lt;IP&gt;</elem>
+</table>
+<table key="refs">
+<elem>https://cwe.mitre.org/data/definitions/306.html</elem>
+</table>
+</table>
+</script></port>
+</ports>
+<times srtt="143" rttvar="3751" to="100000"/>
+</host>
+<runstats><finished time="1796403515" timestr="Fri Dec  4 16:58:35 2026" summary="Nmap done at Fri Dec  4 16:58:35 2026; 1 IP address (1 host up) scanned in 0.60 seconds" elapsed="0.60" exit="success"/><hosts up="1" down="0" total="1"/>
+</runstats>
+</nmaprun>

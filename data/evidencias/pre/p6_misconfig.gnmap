@@ -1,0 +1,4 @@
+# Nmap 7.95 scan initiated Fri Dec  4 16:58:28 2026 as: nmap -Pn -sV -p 21,80,3306 --script ftp-anon,mysql-empty-password,http-trace --max-rate 1500 -oA /evidencias/pre/p6_misconfig 10.10.10.20
+Host: 10.10.10.20 (fc-objetivo.fc-tp3-purple_lab)	Status: Up
+Host: 10.10.10.20 (fc-objetivo.fc-tp3-purple_lab)	Ports: 21/open/tcp//ftp//vsftpd 2.3.4/, 80/open/tcp//http//Apache httpd 2.2.8 ((Ubuntu) DAV|2)/, 3306/open/tcp//mysql//MySQL 5.0.51a-3ubuntu5/
+# Nmap done at Fri Dec  4 16:58:35 2026 -- 1 IP address (1 host up) scanned in 6.65 seconds

@@ -1,0 +1,4 @@
+# Nmap 7.95 scan initiated Fri Dec  4 16:58:21 2026 as: nmap -Pn -sV -p 80 --script http-vuln-cve2012-1823 --max-rate 1500 -oA /evidencias/pre/p5_phpcgi 10.10.10.20
+Host: 10.10.10.20 (fc-objetivo.fc-tp3-purple_lab)	Status: Up
+Host: 10.10.10.20 (fc-objetivo.fc-tp3-purple_lab)	Ports: 80/open/tcp//http//Apache httpd 2.2.8 ((Ubuntu) DAV|2)/
+# Nmap done at Fri Dec  4 16:58:28 2026 -- 1 IP address (1 host up) scanned in 6.71 seconds

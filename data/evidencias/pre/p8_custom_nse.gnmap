@@ -1,0 +1,4 @@
+# Nmap 7.95 scan initiated Fri Dec  4 16:58:35 2026 as: nmap -Pn -sV -p 1524 --script ingreslock-root-check --max-rate 1500 -oA /evidencias/pre/p8_custom_nse 10.10.10.20
+Host: 10.10.10.20 (fc-objetivo.fc-tp3-purple_lab)	Status: Up
+Host: 10.10.10.20 (fc-objetivo.fc-tp3-purple_lab)	Ports: 1524/open/tcp//bindshell//Metasploitable root shell/
+# Nmap done at Fri Dec  4 16:58:35 2026 -- 1 IP address (1 host up) scanned in 0.60 seconds

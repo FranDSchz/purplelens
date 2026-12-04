@@ -1,0 +1,81 @@
+# =====================================================================
+#  PurpleLens — Isolated Purple Team & Detection Lab (10.10.10.0/24)
+#
+#  Services:
+#    objetivo  10.10.10.20  Metasploitable 2 (isolated internal network)
+#    ids       (eth0 TAP)   Suricata 7.0.x out-of-band NIDS sensor
+#    atacante  10.10.10.10  Alpine + Nmap/NSE + custom Lua NSE + demo.sh
+#    tienda    10.10.10.30  OWASP Juice Shop (optional: --profile tienda)
+#
+#  ETHICAL & LEGAL NOTICE: Scan ONLY 10.10.10.0/24 inside this isolated
+#  Docker network. Unauthorized scanning of external assets is illegal.
+# =====================================================================
+name: purplelens-lab
+
+networks:
+  lab:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.10.10.0/24
+  salida: {}
+
+services:
+  objetivo:
+    image: tleemcjr/metasploitable2
+    container_name: fc-objetivo
+    hostname: metasploitable
+    command: ["bash", "-c", "services.sh; tail -f /dev/null"]
+    volumes:
+      - ./lab/scripts/harden_objetivo.sh:/usr/local/bin/harden_objetivo.sh:ro
+    networks:
+      lab:
+        ipv4_address: 10.10.10.20
+
+  ids:
+    build: ./lab/suricata
+    container_name: fc-suricata
+    network_mode: "service:objetivo"
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+      - SYS_NICE
+    depends_on:
+      - objetivo
+    volumes:
+      - ./lab/suricata/suricata.yaml:/etc/suricata/suricata.yaml:ro
+      - ./lab/suricata/tp3.rules:/etc/suricata/rules/tp3.rules:ro
+      - ./lab/suricata/classification.config:/etc/suricata/classification.config:ro
+      - ./lab/suricata/logs:/var/log/suricata
+    command: ["suricata", "-c", "/etc/suricata/suricata.yaml", "-i", "eth0", "-k", "none"]
+    restart: unless-stopped
+
+  atacante:
+    build: ./lab/atacante
+    container_name: fc-atacante
+    hostname: atacante
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    networks:
+      lab:
+        ipv4_address: 10.10.10.10
+      salida: {}
+    volumes:
+      - ./data/evidencias:/evidencias
+      - ./lab/suricata/logs:/suricata-logs:ro
+    working_dir: /evidencias
+    stdin_open: true
+    tty: true
+    command: ["sleep", "infinity"]
+    depends_on:
+      - objetivo
+
+  tienda:
+    image: bkimminich/juice-shop
+    container_name: fc-tienda
+    profiles:
+      - tienda
+    networks:
+      lab:
+        ipv4_address: 10.10.10.30

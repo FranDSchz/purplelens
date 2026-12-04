@@ -1,0 +1,27 @@
+# Nmap 7.95 scan initiated Fri Dec  4 16:58:35 2026 as: nmap -Pn -sV -p 1524 --script ingreslock-root-check --max-rate 1500 -oA /evidencias/pre/p8_custom_nse 10.10.10.20
+Nmap scan report for fc-objetivo.fc-tp3-purple_lab (10.10.10.20)
+Host is up (0.00014s latency).
+
+PORT     STATE SERVICE   VERSION
+1524/tcp open  bindshell Metasploitable root shell
+| ingreslock-root-check: 
+|   VULNERABLE:
+|   Bindshell de root sin autenticacion en puerto 1524 (ingreslock)
+|     State: VULNERABLE
+|     IDs:  CWE:CWE-306
+|     Risk factor: High  CVSSv3: 9.8 (Critica - AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H)
+|       El puerto 1524/tcp entrega una shell interactiva como uid=0(root) sin solicitar
+|       usuario ni contrasena. Al abrir /bin/bash directo desde inetd sin pasar por PAM,
+|       la sesion tampoco queda registrada en last/wtmp ni en auth.log.
+|     Exploit results:
+|       Verificacion solo lectura (id): uid=0(root) gid=0(root) groups=0(root)
+|     Extra information:
+|       Remediacion inmediata (Punto 15): deshabilitar la entrada 'ingreslock' en
+|   /etc/inetd.conf, reiniciar openbsd-inetd, bloquear 1524/tcp en firewall y
+|   re-verificar con: nmap -Pn -p 1524 --script ingreslock-root-check <IP>
+|     References:
+|_      https://cwe.mitre.org/data/definitions/306.html
+MAC Address: 72:BC:20:70:EB:A4 (Unknown)
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+# Nmap done at Fri Dec  4 16:58:35 2026 -- 1 IP address (1 host up) scanned in 0.60 seconds

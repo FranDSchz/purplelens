@@ -1,0 +1,76 @@
+%YAML 1.1
+---
+# Configuracion Suricata IDS para Defensa TP3 - Grupo 5 (UTN FRRe)
+# Adjunto a eth0 de fc-objetivo (10.10.10.20) en modo solo monitoreo
+
+vars:
+  address-groups:
+    HOME_NET: "[10.10.10.20/32]"
+    EXTERNAL_NET: "!$HOME_NET"
+    HTTP_SERVERS: "$HOME_NET"
+  port-groups:
+    HTTP_PORTS: "[80,8080,8180]"
+
+default-log-dir: /var/log/suricata/
+default-rule-path: /etc/suricata/rules
+classification-file: /etc/suricata/classification.config
+
+rule-files:
+  - tp3.rules
+
+outputs:
+  - fast:
+      enabled: yes
+      filename: fast.log
+      append: yes
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      pcap-file: false
+      community-id: false
+      types:
+        - alert:
+            metadata: yes
+            tagged-packets: yes
+            payload-printable: yes
+        - http:
+            extended: yes
+
+af-packet:
+  - interface: eth0
+    cluster-id: 99
+    cluster-type: cluster_flow
+    defrag: yes
+    checksum-checks: no
+
+stream:
+  memcap: 64mb
+  checksum-validation: no
+  reassembly:
+    memcap: 128mb
+    depth: 1mb
+
+app-layer:
+  protocols:
+    http:
+      enabled: yes
+      libhtp:
+        default-config:
+          personality: IDS
+          request-body-limit: 100kb
+          response-body-limit: 100kb
+    tls:
+      enabled: yes
+    ftp:
+      enabled: yes
+
+logging:
+  default-log-level: notice
+  outputs:
+    - console:
+        enabled: yes
+    - file:
+        enabled: yes
+        level: info
+        filename: /var/log/suricata/suricata.log

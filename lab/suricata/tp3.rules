@@ -1,0 +1,24 @@
+# =====================================================================
+#  Reglas Suricata IDS — TP3 Grupo 5 (Fundamentos de Ciberseguridad)
+#  Punto 12 (firmas originales) + Deteccion Comportamental + Control P15
+# =====================================================================
+
+# [P12-a] Conexion entrante al backdoor ingreslock (puerto 1524/tcp)
+# Nota Zero Trust: usamos 'any' en origen (en lugar de solo $EXTERNAL_NET)
+# para detectar tambien movimiento lateral desde la misma LAN/subred.
+alert tcp any any -> $HOME_NET 1524 (msg:"TP3 [P12-a] Conexion entrante al backdoor ingreslock (puerto 1524)"; flags:S; classtype:trojan-activity; metadata:punto P12-a, categoria firma-puerto, severidad critica; sid:1000001; rev:2;)
+
+# [P12-b] Deteccion por firma: User-Agent por defecto de Nmap Scripting Engine
+# Fragil ante evasion: se anula con --script-args http.useragent="Mozilla/5.0..."
+alert http any any -> $HOME_NET any (msg:"TP3 [P12-b] Firma detectada: User-Agent de Nmap Scripting Engine"; http.user_agent; content:"Nmap Scripting Engine"; classtype:attempted-recon; metadata:punto P12-b, categoria firma-ua, severidad media; sid:1000002; rev:1;)
+
+# [Comportamental-1] Rafaga anomala de respuestas HTTP 404 desde el servidor
+# Sobrevive al cambio de User-Agent: detecta enumeracion web por ratio de errores.
+# track by_dst rastrea la IP destino de la respuesta 404 (= IP del escaner).
+alert http $HOME_NET any -> any any (msg:"TP3 [Comportamental] Rafaga anomala de HTTP 404 (enumeracion web evadiendo firma UA)"; http.stat_code; content:"404"; threshold: type both, track by_dst, count 5, seconds 15; classtype:web-application-attack; metadata:punto P12-evasion, categoria comportamental, severidad alta; sid:1000003; rev:1;)
+
+# [Comportamental-2] Barrido rapido de puertos TCP (SYN scan / diversidad de puertos)
+alert tcp any any -> $HOME_NET any (msg:"TP3 [Comportamental] Barrido rapido de puertos TCP (SYN scan detectado)"; flags:S,12; threshold: type both, track by_src, count 15, seconds 5; classtype:attempted-recon; metadata:punto P12-evasion, categoria comportamental, severidad alta; sid:1000004; rev:1;)
+
+# [Compensatorio P15] Intento de login FTP anonimo en red (control alternativo)
+alert tcp any any -> $HOME_NET 21 (msg:"TP3 [Compensatorio P15] Intento de login FTP anonimo detectado"; flow:to_server,established; content:"USER anonymous"; nocase; classtype:policy-violation; metadata:punto P15, categoria compensatorio, severidad media; sid:1000005; rev:1;)

@@ -1,0 +1,12 @@
+# Nmap 7.95 scan initiated Fri Dec  4 17:08:29 2026 as: nmap -Pn -sT -sV -p 25,5432 --script ssl-poodle,ssl-dh-params,ssl-ccs-injection --max-rate 1500 -oA /evidencias/post/post_tls 10.10.10.20
+Nmap scan report for fc-objetivo.fc-tp3-purple_lab (10.10.10.20)
+Host is up (0.00019s latency).
+
+PORT     STATE  SERVICE    VERSION
+25/tcp   open   smtp       Postfix smtpd
+|_ssl-ccs-injection: No reply from server (TIMEOUT)
+5432/tcp closed postgresql
+Service Info: Host:  metasploitable.localdomain
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+# Nmap done at Fri Dec  4 17:08:29 2026 -- 1 IP address (1 host up) scanned in 0.64 seconds
